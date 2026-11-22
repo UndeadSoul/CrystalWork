@@ -4,6 +4,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.views import TokenObtainPairView
 
@@ -27,9 +28,14 @@ class TokenEmpresaActivaSerializer(TokenObtainPairSerializer):
 
 
 class TokenEmpresaActivaView(TokenObtainPairView):
-    """Login: ademas de usuario activo, exige que su empresa este activa."""
+    """Login: ademas de usuario activo, exige que su empresa este activa.
+
+    Limita los intentos por IP (scope "login", ver DEFAULT_THROTTLE_RATES) para
+    frenar la fuerza bruta de contraseñas (OWASP API2)."""
 
     serializer_class = TokenEmpresaActivaSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
 
 
 class EsJefeOAdmin(BasePermission):
@@ -124,7 +130,8 @@ class EmpresaViewSet(_ActivableMixin, viewsets.ModelViewSet):
     search_fields = ["nombre", "rut"]
 
     def get_queryset(self):
-        return Empresa.objects.annotate(n_usuarios=Count("usuarios"))
+        # order_by: paginación consistente (evita UnorderedObjectListWarning).
+        return Empresa.objects.annotate(n_usuarios=Count("usuarios")).order_by("nombre")
 
     def perform_create(self, serializer):
         empresa = serializer.save()

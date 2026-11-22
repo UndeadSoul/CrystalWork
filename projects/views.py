@@ -11,7 +11,7 @@ from core.pdf import respuesta_pdf
 from core.permissions import EsUsuarioDeEmpresa
 from core.serializers import CambioRegistroSerializer
 
-from .cutlist import hoja_de_corte
+from .cutlist import hoja_de_corte, vidrios_de_corte
 from .models import Proyecto
 from .pagos import anular_pago, registrar_pago
 from .pdf import pdf_hoja_corte, pdf_proyecto
@@ -119,12 +119,17 @@ class ProyectoViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["get"], url_path="hoja-corte")
     def hoja_corte(self, request, pk=None):
         proyecto = self.get_object()
-        return Response({"piezas": hoja_de_corte(proyecto)})
+        return Response(
+            {
+                "piezas": hoja_de_corte(proyecto),
+                "vidrios": vidrios_de_corte(proyecto),
+            }
+        )
 
     @action(detail=True, methods=["get"])
     def pdf(self, request, pk=None):
-        """Proyecto completo en PDF (estado, cliente, ventanas, hoja de corte
-        y pagos)."""
+        """Proyecto completo en PDF (estado, cliente, ventanas y pagos). La
+        hoja de corte va aparte (endpoint hoja-corte/pdf)."""
         proyecto = self.get_object()
         return respuesta_pdf(
             pdf_proyecto(proyecto, request.user), f"proyecto-{proyecto.pk}.pdf"

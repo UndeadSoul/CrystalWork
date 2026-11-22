@@ -80,6 +80,9 @@ class CotizacionViewSet(EmpresaScopedViewSet):
         estado = self.request.query_params.get("estado")
         if estado:
             qs = qs.filter(estado=estado)
+        cliente = self.request.query_params.get("cliente")
+        if cliente:
+            qs = qs.filter(cliente_id=cliente)
         return self.filtrar_por_empresa(qs)
 
     def get_serializer_class(self):
@@ -196,7 +199,8 @@ class PlanchaVidrioViewSet(ControlVersionMixin, AuditaValoresMixin, EmpresaScope
         return ("plancha", f"Plancha {instance.get_tipo_vidrio_display()}")
 
     def get_queryset(self):
-        return self.filtrar_por_empresa(PlanchaVidrio.objects.all())
+        # order_by: paginación consistente (evita UnorderedObjectListWarning).
+        return self.filtrar_por_empresa(PlanchaVidrio.objects.order_by("id"))
 
     def perform_create(self, serializer):
         serializer.save(empresa=self._empresa_requerida())

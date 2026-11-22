@@ -155,12 +155,12 @@ class AislamientoEntreEmpresasTests(BaseEscenario):
         self.como(self.jefe_b)
         for url in ("/api/clientes/", "/api/cotizaciones/", "/api/proyectos/"):
             with self.subTest(url=url):
-                self.assertEqual(self.client.get(url).json(), [])
-        self.assertEqual(self.client.get("/api/catalogo/cambios/").json(), [])
-        series = self.client.get("/api/catalogo/series/").json()
+                self.assertEqual(self.client.get(url).json()["results"], [])
+        self.assertEqual(self.client.get("/api/catalogo/cambios/").json()["results"], [])
+        series = self.client.get("/api/catalogo/series/").json()["results"]
         self.assertTrue(series)
         self.assertTrue(all(s["id"] != self.serie_a.id for s in series))
-        planchas = self.client.get("/api/catalogo/planchas/").json()
+        planchas = self.client.get("/api/catalogo/planchas/").json()["results"]
         self.assertNotIn(self.plancha_a.id, [p["id"] for p in planchas])
 
     def test_objetos_de_otra_empresa_son_404(self):
@@ -256,7 +256,7 @@ class PermisosPorRolTests(BaseEscenario):
         self.como(self.operario_a)
         for url in ("/api/clientes/", "/api/cotizaciones/", "/api/proyectos/"):
             with self.subTest(url=url):
-                self.assertEqual(len(self.client.get(url).json()), 1)
+                self.assertEqual(len(self.client.get(url).json()["results"]), 1)
 
     def test_jefe_no_gestiona_empresas(self):
         self.como(self.jefe_a)
@@ -264,7 +264,7 @@ class PermisosPorRolTests(BaseEscenario):
 
     def test_jefe_solo_ve_sus_operarios(self):
         self.como(self.jefe_a)
-        usernames = [u["username"] for u in self.client.get("/api/usuarios/").json()]
+        usernames = [u["username"] for u in self.client.get("/api/usuarios/").json()["results"]]
         self.assertEqual(usernames, ["operario.a"])
 
 
