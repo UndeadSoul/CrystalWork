@@ -123,3 +123,17 @@ alto para riel simple = alto - 127mm
 -otro con perfiles de clientes (unos 10), cotizaciones pendientes (4), 
 proyectos (unos 65 correspondientes a entre hace unos 2 meses y 10 meses, todos con estados 
 entregados y pagados completamente. también unos 15 en los ultimos meses) 
+
+observacion 14:
+-importacion de proyecto completo a pdf incluye hoja de corte, no debería
+-que el aprobar un cotización redirija al proyecto correspondiente
+-permitir buscar clientes por nombre en la selección al momento de realizar una nueva cotización
+-mostrar las cotizaciones en estado pendiente relacionada a un cliente en su perfil y que redirijan
+-poder ir a crear una cotizacion nueva desde el perfil de un cliente y que al hacerlo el cliente correspondiente esté seleccionado
+-al igual que las paginas usuarios y proyectos pon un breve texto abajo del titulo como lo siguiente:
+Clientes -> Selecciona un cliente para ver su información o registra uno nuevo
+Cotizaciones -> Revisa cotizaciones, modifica su información y estado o crea una nueva
+Proyectos -> Revisa proyectos, su respectiva información y estados.
+Precios y catalogo (Cambialo por Configuracion y precios) -> Verifica la configuración y precios o edita los valores presionando editar
+Usuarios -> Administra trabajadores de tu empresa
+-que los toast aparezcan centrados en la parte baja de la pantalla

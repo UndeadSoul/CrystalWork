@@ -54,7 +54,7 @@ editados). Con `--reset` limpia los datos de prueba antes de poblar. Usa
 `--extenso` para que el dashboard tenga datos realistas. Toda empresa que cree
 el administrador nace con este mismo catálogo de referencia.
 
-Usuarios que crea:
+Usuarios que crea (**credenciales de desarrollo/demo, contraseñas conocidas**):
 
 | Usuario    | Contraseña      | Rol                |
 |------------|-----------------|--------------------|
@@ -62,7 +62,11 @@ Usuarios que crea:
 | `jefe`     | `jefe12345`     | Jefe               |
 | `operario` | `operario12345` | Operario           |
 
-> Cambia estas contraseñas antes de cualquier uso real.
+> ⚠️ **Estas credenciales son solo para desarrollo/demostración.** Nunca deben
+> usarse en producción. Por eso `seed_demo` está **bloqueado con `DEBUG=False`**
+> (aborta salvo que se pase `--force`), para que estos usuarios de contraseña
+> conocida no se creen por accidente en un entorno real. En producción, crea el
+> superusuario con `python manage.py createsuperuser` y una contraseña fuerte.
 
 **Opción B — Replicar los datos actuales de otra máquina**
 
@@ -122,10 +126,27 @@ iniciar) o en el panel del hosting. La plantilla versionada es
 | Variable | Para qué |
 |---|---|
 | `SECRET_KEY` | **Obligatoria en producción.** Sin ella se usa una clave insegura de desarrollo. Generar: `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`. |
-| `DEBUG` | `False` en producción. |
+| `DEBUG` | `False` en producción. **En desarrollo local usa `True`** (sirve estáticos del admin y habilita la interfaz navegable de DRF). |
 | `ALLOWED_HOSTS` | Hosts permitidos, separados por coma. |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | Cambian la base a PostgreSQL automáticamente. |
 | `CSRF_TRUSTED_ORIGINS` | Orígenes confiables para el admin. |
+| `CORS_ALLOWED_ORIGINS` | Orígenes del frontend permitidos (coma, con esquema). Si se deja vacío, se permiten todos (cómodo en local). **Defínelo en producción.** |
+| `ENABLE_HTTPS` | `True` solo si sirves tras HTTPS: activa redirección a https, HSTS y cookies `Secure`. Por defecto `False` (HTTP). |
+| `ADMIN_URL` | Ruta secreta del admin de Django en producción. Si se deja vacío con `DEBUG=False`, el admin **no se expone** (`/admin/` → 404). En desarrollo el admin está siempre en `/admin/`. |
+
+---
+
+## Seguridad
+
+Controles aplicados (referencia: OWASP API Security Top 10):
+
+- **Autenticación** JWT (SimpleJWT) con **rotación y blacklist de refresh tokens**; el login (`/api/token/`) tiene **límite de intentos** (anti fuerza bruta).
+- **Autorización** por empresa (aislamiento multiempresa, sin acceso cruzado) y por rol (`EsJefe` / admin), validada en el servidor.
+- **Límite de recursos**: paginación de los listados (`?page`/`?page_size`) y *rate limiting* global; límite de tamaño del cuerpo de las peticiones.
+- **Configuración**: la interfaz navegable de DRF y el admin solo se exponen en desarrollo (en producción responden JSON / 404); CORS restringible por `CORS_ALLOWED_ORIGINS`; HTTPS opcional por `ENABLE_HTTPS`.
+- **Datos de demo**: `seed_demo` crea usuarios con contraseñas conocidas y por eso está **bloqueado con `DEBUG=False`** (requiere `--force`). En producción usa `createsuperuser` con una contraseña fuerte.
+
+> El cifrado en tránsito (HTTPS) lo provee la infraestructura (reverse proxy / plataforma). Si sirves por HTTP, las credenciales y los tokens viajan sin cifrar: úsalo solo en redes confiables o demostraciones.
 
 ---
 
@@ -136,4 +157,5 @@ python manage.py createsuperuser        # crear un admin
 python manage.py changepassword <user>  # resetear una contraseña
 python manage.py seed_demo               # empresa/usuarios/catálogo + datos de ejemplo
 python manage.py seed_demo --extenso --reset  # recrear la demo grande desde cero
+python manage.py runserver --insecure    # (dev) servir estáticos del admin con DEBUG=False
 ```

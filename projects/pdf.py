@@ -22,7 +22,7 @@ from core.pdf import (
     tabla_desglose,
 )
 
-from .cutlist import hoja_de_corte
+from .cutlist import hoja_de_corte, vidrios_de_corte
 from .models import Proyecto
 
 
@@ -75,6 +75,42 @@ def _tabla_corte(proyecto, con_marca=False):
     ]
 
 
+def _tabla_vidrios(proyecto):
+    """Cristales a cortar, con las mismas medidas que usa el calculo de precio
+    (cada hoja: ancho/2 - desc x alto - desc). Fondo alterno por ventana."""
+    vidrios = vidrios_de_corte(proyecto)
+    if not vidrios:
+        return []
+    encabezados = ["Código", "Tipo", "Vidrio", "Medida (hoja)", "Cant."]
+    anchos = [16 * mm, 50 * mm, 34 * mm, 34 * mm, 12 * mm]
+    anchos[1] += ANCHO_UTIL - sum(anchos)
+
+    filas, fondos, grupo, anterior = [], [], -1, None
+    for i, x in enumerate(vidrios, start=1):
+        if x["codigo"] != anterior:
+            grupo += 1
+            anterior = x["codigo"]
+            if i > 1:
+                fondos.append(("LINEABOVE", (0, i), (-1, i), 1, colors.HexColor("#94a3b8")))
+        if grupo % 2:
+            fondos.append(("BACKGROUND", (0, i), (-1, i), FONDO))
+        filas.append(
+            [
+                x["codigo"],
+                x["tipo_display"],
+                x["vidrio_display"],
+                medidas(x["ancho_mm"], x["alto_mm"]),
+                str(x["cantidad"]),
+            ]
+        )
+    resumen = f"{sum(x['cantidad'] for x in vidrios)} cristales"
+    return [
+        p(resumen, "chico"),
+        Spacer(1, 3),
+        tabla(encabezados, filas, anchos, derecha=(4,), extra=fondos),
+    ]
+
+
 def _estado(proyecto):
     pares = [
         ("Fabricación", proyecto.get_estado_produccion_display()),
@@ -106,6 +142,9 @@ def pdf_hoja_corte(proyecto, usuario):
     if proyecto.estado_produccion == Proyecto.EstadoProduccion.CANCELADO:
         elementos.append(p(f"Proyecto cancelado: {proyecto.motivo_cancelacion}", "aviso"))
     elementos += [h2("Piezas a cortar")] + _tabla_corte(proyecto, con_marca=True)
+    vidrios = _tabla_vidrios(proyecto)
+    if vidrios:
+        elementos += [Spacer(1, 6), h2("Vidrios")] + vidrios
     return documento(f"Hoja de corte · Proyecto N° {proyecto.pk}", elementos, usuario)
 
 
@@ -146,9 +185,7 @@ def pdf_proyecto(proyecto, usuario):
             [8 * mm, 52 * mm, 28 * mm, 28 * mm, 40 * mm, ANCHO_UTIL - 156 * mm],
             derecha=(5,),
         ),
-        h2("Hoja de corte"),
     ]
-    elementos += _tabla_corte(proyecto)
 
     elementos.append(h2("Información de pagos"))
     detalle, _ = tabla_desglose(cot, pagado=proyecto.monto_abonado)

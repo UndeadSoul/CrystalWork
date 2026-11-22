@@ -114,11 +114,15 @@ class CotizacionSerializer(serializers.ModelSerializer):
     )
     iva = serializers.SerializerMethodField()
     total_bruto = serializers.SerializerMethodField()
+    # Id del proyecto creado al aprobar (None mientras no exista). Permite al
+    # front redirigir al proyecto tras aprobar la cotizacion.
+    proyecto_id = serializers.SerializerMethodField()
 
     class Meta:
         model = Cotizacion
         fields = [
             "id",
+            "proyecto_id",
             "cliente",
             "cliente_nombre",
             "empleado",
@@ -169,6 +173,10 @@ class CotizacionSerializer(serializers.ModelSerializer):
 
     def get_total_bruto(self, obj):
         return desglose_iva(obj.total)[2]
+
+    def get_proyecto_id(self, obj):
+        proyecto = getattr(obj, "proyecto", None)
+        return proyecto.pk if proyecto else None
 
     def validate_cliente(self, cliente):
         user = self.context["request"].user

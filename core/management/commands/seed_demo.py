@@ -23,8 +23,9 @@ import random
 from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
@@ -97,9 +98,27 @@ class Command(BaseCommand):
             action="store_true",
             help="Borra TODOS los datos de prueba antes de poblar.",
         )
+        parser.add_argument(
+            "--force",
+            action="store_true",
+            help="Permite ejecutar con DEBUG=False (producción). Úsalo solo si "
+            "sabes lo que haces: crea usuarios de demo con contraseñas conocidas.",
+        )
 
     @transaction.atomic
     def handle(self, *args, **options):
+        # Candado de producción: este comando crea usuarios de demostración con
+        # contraseñas conocidas (admin/admin12345, etc.), pensados SOLO para
+        # desarrollo. Con DEBUG=False se niega a correr salvo --force explícito,
+        # para que esas credenciales débiles no lleguen nunca a producción.
+        if not settings.DEBUG and not options["force"]:
+            raise CommandError(
+                "seed_demo está bloqueado con DEBUG=False (producción): crea "
+                "usuarios de demo con contraseñas conocidas. En producción usa "
+                "'createsuperuser' con una contraseña fuerte. Si realmente "
+                "necesitas poblar datos de demo aquí, repite con --force."
+            )
+
         random.seed(2026)  # reproducible (respaldo estable)
 
         if options["reset"]:
